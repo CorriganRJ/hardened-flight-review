@@ -16,7 +16,7 @@ permissions:
   packages: write
 jobs:
   publish:
-    if: github.repository == 'CorriganRJ/hardened-flight-review' && github.ref == 'refs/heads/main'
+    if: github.repository == 'CorriganRJ/hardened-flight-review' && github.ref == 'refs/heads/hardened'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:

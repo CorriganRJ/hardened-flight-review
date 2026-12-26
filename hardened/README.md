@@ -4,6 +4,28 @@ Independent evaluation build of [PX4 Flight Review](https://github.com/PX4/fligh
 No PX4 affiliation or endorsement. The upstream BSD terms remain in LICENSE.md.
 The upstream Compose files still build the original stack. Use the commands below for this variant.
 
+## Branches
+
+Use `hardened` for the image, dependency locks, evidence tooling and publishing.
+The old fork `main` retains the original prerelease history. Use PX4's actual
+`upstream/main` as the starting point for contributions. Never submit the whole
+distribution branch to PX4.
+
+```sh
+git remote add upstream https://github.com/PX4/flight_review.git  # once per clone
+git fetch upstream main
+git switch --no-track -c upstream-candidate/short-topic upstream/main
+# Commit just the reusable change and its tests.
+git diff --stat upstream/main...HEAD
+git push -u origin HEAD
+```
+
+Review the candidate against PX4 main, then merge the focused branch into
+`hardened` if appropriate. Sync future PX4 changes by merging upstream/main
+into hardened after testing. The first candidate is
+[the runtime settings change](https://github.com/CorriganRJ/hardened-flight-review/commit/4128bea).
+It contains only application configuration. Open any upstream PR separately after review.
+
 ## Run locally
 
 ```sh
@@ -51,7 +73,7 @@ Export the tested tag with docker save -o flight.tar. Export each platform separ
 docker save --platform linux/ARCH and scan each export with Trivy. Match each reported
 architecture and image config digest to the corresponding OCI manifest before release.
 Review all findings. Attach the combined archive, scans and CycloneDX inventories to a
-versioned prerelease. Manually dispatch publish-verified.yml with the archive and OCI
+versioned prerelease. Manually dispatch publish-verified.yml from hardened with the archive and OCI
 index SHA-256 values from local verification. It copies the image without rebuilding
 and checks the registry index and both manifests. Use a new version for every change.
 
