@@ -1,0 +1,14 @@
+**
+!LICENSE.md
+!hardened/start.py
+!hardened/runtime.lock
+!app/config_default.ini
+!app/serve.py
+!app/setup_db.py
+!app/tornado_handlers/**
+!app/plot_app/**
+app/plot_app/libevents/**
+!app/plot_app/libevents/libs/python/libevents_parse/**
+!app/plot_app/libevents/LICENSE*
+**/.git
+**/__pycache__

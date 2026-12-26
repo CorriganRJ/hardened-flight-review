@@ -1,3 +1,5 @@
+> **Unofficial hardened fork** — [Multi-architecture image, testing and limitations](hardened/README.md). Original project documentation follows.
+
 # Flight Review
 
 This is a web application for flight log analysis. It allows users to upload

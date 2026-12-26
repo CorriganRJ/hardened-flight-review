@@ -31,8 +31,8 @@ email_notifications_config['public_flightreport'] = \
 email_notifications_config['public_flightreport_bad'] = \
     [ s.strip() for s in email_notifications_config['public_flightreport_bad'].split(',') if s]
 
-__DOMAIN_NAME = _conf.get('general', 'domain_name')
-__HTTP_PROTOCOL = _conf.get('general', 'http_protocol')
+__DOMAIN_NAME = os.environ.get('FLIGHT_REVIEW_DOMAIN', _conf.get('general', 'domain_name'))
+__HTTP_PROTOCOL = os.environ.get('FLIGHT_REVIEW_PROTOCOL', _conf.get('general', 'http_protocol'))
 __AIRFRAMES_URL = _conf.get('general', 'airframes_url')
 __PARAMETERS_URL = _conf.get('general', 'parameters_url')
 __EVENTS_URL = _conf.get('general', 'events_url')
@@ -40,7 +40,7 @@ __MAPBOX_API_ACCESS_TOKEN = _conf.get('general', 'mapbox_api_access_token')
 __CESIUM_API_KEY = _conf.get('general', 'cesium_api_key')
 __CESIUM_ENABLE_BING_AERIAL = _conf.get('general', 'cesium_enable_bing_aerial')
 __LOG_CACHE_SIZE = int(_conf.get('general', 'log_cache_size'))
-__LOG_LOAD_TIMEOUT = int(_conf.get('general', 'log_load_timeout'))
+__LOG_LOAD_TIMEOUT = int(os.environ.get('FLIGHT_REVIEW_LOG_TIMEOUT', _conf.get('general', 'log_load_timeout')))
 __DB_FILENAME_CUSTOM = _conf.get('general', 'db_filename')
 
 __STORAGE_PATH = _conf.get('general', 'storage_path')

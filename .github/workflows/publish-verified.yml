@@ -1,0 +1,58 @@
+name: Publish verified Flight Review
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: GitHub prerelease tag and GHCR version
+        required: true
+      archive:
+        description: Locally verified flight.tar SHA-256 (hex)
+        required: true
+      index:
+        description: Locally verified OCI index SHA-256 (hex)
+        required: true
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    if: github.repository == 'CorriganRJ/hardened-flight-review' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag }}
+      ARCHIVE: ${{ inputs.archive }}
+      INDEX: ${{ inputs.index }}
+      IMAGE: ghcr.io/corriganrj/hardened-flight-review
+    steps:
+      - name: Verify archive and index before promotion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^[a-z0-9][a-z0-9.-]{0,100}$ && "$TAG" != latest ]]
+          [[ "$ARCHIVE" =~ ^[0-9a-f]{64}$ && "$INDEX" =~ ^[0-9a-f]{64}$ ]]
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p flight.tar
+          echo "$ARCHIVE  flight.tar" | sha256sum -c -
+          mkdir layout
+          tar -xf flight.tar -C layout
+          jq -e --arg d "sha256:$INDEX" '.manifests | length == 1 and .[0].digest == $d' layout/index.json
+          echo "$INDEX  layout/blobs/sha256/$INDEX" | sha256sum -c -
+          jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' "layout/blobs/sha256/$INDEX"
+          if ! command -v skopeo; then
+            sudo apt-get update
+            sudo apt-get install -y skopeo
+          fi
+      - name: Copy both tested manifests unchanged and verify registry readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          skopeo copy --all --preserve-digests oci:layout:local "docker://$IMAGE:$TAG"
+          skopeo inspect --raw "docker://$IMAGE:$TAG" > remote.json
+          echo "$INDEX  remote.json" | sha256sum -c -
+          for digest in $(jq -r '.manifests[].digest' remote.json); do
+            skopeo inspect --raw "docker://$IMAGE@$digest" > child.json
+            echo "${digest#sha256:}  child.json" | sha256sum -c -
+          done

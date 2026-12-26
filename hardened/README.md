@@ -1,0 +1,56 @@
+# Hardened Flight Review
+
+Independent evaluation build of [PX4 Flight Review](https://github.com/PX4/flight_review).
+No PX4 affiliation or endorsement. The upstream BSD terms remain in LICENSE.md.
+The upstream Compose files still build the original stack. Use the commands below for this variant.
+
+## Run locally
+
+```sh
+docker run --rm -p 127.0.0.1:5006:5006 --read-only --cap-drop=ALL \
+  --security-opt=no-new-privileges --pids-limit 128 --memory 2g \
+  --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777 \
+  -v flight-review-data:/opt/data \
+  ghcr.io/corriganrj/hardened-flight-review:ba8f5ea-h1-rc1
+```
+
+Open http://localhost:5006. The data volume contains logs and SQLite state.
+Back it up before upgrades. Initialization checks the schema on startup.
+Use a private volume writable by UID 65532. For disposable testing replace the volume with
+`--tmpfs /opt/data:rw,nosuid,nodev,noexec,size=192m,uid=65532,gid=65532,mode=0700`.
+
+Set DOMAIN to the exact browser host and port for WebSockets and generated links.
+Set FLIGHT_REVIEW_PROTOCOL=https behind TLS. The container listens on port 5006.
+Mount optional settings read-only at /opt/service/config_user.ini.
+PX4 metadata downloads require network access. The upstream default upload selection
+is Public. Keep the service local and use test data. There is no access gateway here.
+Do not expose it to untrusted uploads without further review and controls.
+The 60 second log timeout only covers the upstream main-thread loader.
+
+## Build and check
+
+```sh
+git submodule update --init --recursive
+docker buildx build --platform linux/arm64,linux/amd64 --load --provenance=false \
+  -t hardened-flight-review:local -f hardened/Dockerfile .
+curl -fsSL https://raw.githubusercontent.com/PX4/pyulog/07efc5ba91eea280fa48b6f8a061c9512c7b5c2b/test/sample.ulg -o sample.ulg
+python3 hardened/smoke.py 5006 sample.ulg
+```
+
+Run the local image first using the command above with the local tag. Test each platform
+separately with --platform and a matching DOMAIN and host port. The smoke test verifies
+the upstream sample hash and uploads a private test log to the local instance.
+Confirm Bokeh charts in a browser. Use Docker with a multi-platform image store.
+The DHI builder installs hash-locked runtime requirements, excluding notebook and lint tools.
+The runtime uses a separate DHI Python image without the builder. Lock regeneration is
+documented at the top of runtime.lock. Review the resolved dependencies before building.
+
+## Promotion
+
+Export the tested tag with docker save -o flight.tar. Export each platform separately with
+docker save --platform linux/ARCH and scan each export with Trivy. Match each reported
+architecture and image config digest to the corresponding OCI manifest before release.
+Review all findings. Attach the combined archive, scans and CycloneDX inventories to a
+versioned prerelease. Manually dispatch publish-verified.yml with the archive and OCI
+index SHA-256 values from local verification. It copies the image without rebuilding
+and checks the registry index and both manifests. Use a new version for every change.
