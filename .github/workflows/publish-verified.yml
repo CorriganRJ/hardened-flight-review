@@ -49,7 +49,19 @@ jobs:
         run: |
           set -euo pipefail
           echo "$GH_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          skopeo copy --all --preserve-digests oci:layout:local "docker://$IMAGE:$TAG"
+          # Copy children individually. Older skopeo rewrites nested OCI indexes.
+          index="layout/blobs/sha256/$INDEX"
+          for arch in amd64 arm64; do
+            jq --arg arch "$arch" '.manifests |= map(select(.platform.architecture == $arch))' "$index" > layout/index.json
+            skopeo copy --preserve-digests oci:layout "docker://$IMAGE:$TAG-$arch"
+          done
+          # Submit the original bytes, including whitespace, to preserve the index digest.
+          token=$(curl -fsS -u "$GITHUB_ACTOR:$GH_TOKEN" \
+            "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull,push" | jq -er .token)
+          echo "::add-mask::$token"
+          curl -fsS -X PUT -H "Authorization: Bearer $token" \
+            -H 'Content-Type: application/vnd.oci.image.index.v1+json' \
+            --data-binary "@$index" "https://ghcr.io/v2/${IMAGE#ghcr.io/}/manifests/$TAG"
           skopeo inspect --raw "docker://$IMAGE:$TAG" > remote.json
           echo "$INDEX  remote.json" | sha256sum -c -
           for digest in $(jq -r '.manifests[].digest' remote.json); do
