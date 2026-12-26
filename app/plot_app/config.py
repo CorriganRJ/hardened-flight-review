@@ -40,7 +40,8 @@ __MAPBOX_API_ACCESS_TOKEN = _conf.get('general', 'mapbox_api_access_token')
 __CESIUM_API_KEY = _conf.get('general', 'cesium_api_key')
 __CESIUM_ENABLE_BING_AERIAL = _conf.get('general', 'cesium_enable_bing_aerial')
 __LOG_CACHE_SIZE = int(_conf.get('general', 'log_cache_size'))
-__LOG_LOAD_TIMEOUT = int(os.environ.get('FLIGHT_REVIEW_LOG_TIMEOUT', _conf.get('general', 'log_load_timeout')))
+__LOG_LOAD_TIMEOUT = int(os.environ.get(
+    'FLIGHT_REVIEW_LOG_TIMEOUT', _conf.get('general', 'log_load_timeout')))
 __DB_FILENAME_CUSTOM = _conf.get('general', 'db_filename')
 
 __STORAGE_PATH = _conf.get('general', 'storage_path')
