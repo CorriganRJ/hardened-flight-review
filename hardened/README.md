@@ -54,3 +54,8 @@ Review all findings. Attach the combined archive, scans and CycloneDX inventorie
 versioned prerelease. Manually dispatch publish-verified.yml with the archive and OCI
 index SHA-256 values from local verification. It copies the image without rebuilding
 and checks the registry index and both manifests. Use a new version for every change.
+
+ReleaseDNA tracks one repository per subject and one version per subject in a draft.
+The AMD64 subject pins the AMD64 child of the main image. The ARM64 subject pins the
+identical ARM64 manifest mirrored to `ghcr.io/corriganrj/hardened-flight-review-arm64`.
+Use the main multi-platform tag for normal pulls.

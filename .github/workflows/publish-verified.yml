@@ -68,3 +68,10 @@ jobs:
             skopeo inspect --raw "docker://$IMAGE@$digest" > child.json
             echo "${digest#sha256:}  child.json" | sha256sum -c -
           done
+      - name: Mirror ARM64 unchanged for separate ReleaseDNA subject tracking
+        run: |
+          set -euo pipefail
+          digest=$(jq -er '.manifests[] | select(.platform.architecture=="arm64") | .digest' remote.json)
+          skopeo copy --preserve-digests "docker://$IMAGE@$digest" "docker://$IMAGE-arm64:$TAG"
+          skopeo inspect --raw "docker://$IMAGE-arm64:$TAG" > arm64.json
+          echo "${digest#sha256:}  arm64.json" | sha256sum -c -
