@@ -33,7 +33,7 @@ docker run --rm -p 127.0.0.1:5006:5006 --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges --pids-limit 128 --memory 2g \
   --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777 \
   -v flight-review-data:/opt/data \
-  ghcr.io/corriganrj/hardened-flight-review:ba8f5ea-h1-rc1
+  ghcr.io/corriganrj/hardened-flight-review:ba8f5ea-h2-rc1
 ```
 
 Open http://localhost:5006. The data volume contains logs and SQLite state.
@@ -67,10 +67,28 @@ The DHI builder installs hash-locked runtime requirements, excluding notebook an
 The runtime uses a separate DHI Python image without the builder. Lock regeneration is
 documented at the top of runtime.lock. Review the resolved dependencies before building.
 
+## SQLite maintenance
+
+The fork replaces DHI's libsqlite3-0 with a local package built from the
+checksum-pinned [SQLite amalgamation](https://sqlite.org/download.html).
+The source package is sqlite-amalgamation. DHI's sqlite3 advisory matches no
+longer cover it. Check upstream separately for every build and database update.
+Keep the version, CPE, checksum and expected source ID synchronized.
+
+```sh
+docker exec -i CONTAINER python -B - < hardened/check_sqlite.py
+grype 'cpe:2.3:a:sqlite:sqlite:3.55.0:*:*:*:*:*:*:*' -o json > sqlite-upstream.json
+```
+
+Run the runtime check on both platforms. Review version matches against the
+compiled modules. This build omits FTS5. Custom databases using FTS5 require
+a different build. Stop writes and back up the data volume before upgrading.
+For rollback, restore that backup into a separate volume with the previous tag.
+
 ## Promotion
 
 Export the tested tag with docker save -o flight.tar. Export each platform separately with
-docker save --platform linux/ARCH and scan each export with Trivy. Match each reported
+docker save --platform linux/ARCH and scan each export with a DHI-aware Grype release. Match each reported
 architecture and image config digest to the corresponding OCI manifest before release.
 Review all findings. Attach the combined archive, scans and CycloneDX inventories to a
 versioned prerelease. Manually dispatch publish-verified.yml from hardened with the archive and OCI

@@ -12,3 +12,4 @@ app/plot_app/libevents/**
 !app/plot_app/libevents/LICENSE*
 **/.git
 **/__pycache__
+!hardened/sqlite-package.sh
