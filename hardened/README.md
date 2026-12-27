@@ -49,6 +49,17 @@ is Public. Keep the service local and use test data. There is no access gateway 
 Do not expose it to untrusted uploads without further review and controls.
 The 60 second log timeout only covers the upstream main-thread loader.
 
+### 3D replay
+
+For logs with global position data, an empty `cesium_api_key` uses the bundled
+Natural Earth map. Detail is limited at flight scale. Replay shifts the entire
+track vertically so the lower of takeoff and the lowest sample sits two meters
+above a flat surface. Use the plots for logged altitude. The map cannot show
+terrain clearance. Configuring a Cesium ion key restores online imagery and
+terrain sampling. Browser users can see that key.
+
+Run `python3 hardened/test_replay.py` with Jinja2 installed to check both modes.
+
 ## Build and check
 
 ```sh

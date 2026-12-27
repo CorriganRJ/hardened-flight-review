@@ -148,7 +148,6 @@
 
 {% if cesium_api_key != '' %}
 Cesium.Ion.defaultAccessToken = "{{ cesium_api_key }}";
-{% endif %}
 
 var terrain = Cesium.Terrain.fromWorldTerrain({
 	 requestWaterMask: true,
@@ -175,13 +174,27 @@ imageryViewModels.push(new Cesium.ProviderViewModel({
     }
 }));
 
+{% else %}
+// The bundled map works without ion. It has no terrain elevation data.
+var localMap = Cesium.TileMapServiceImageryProvider.fromUrl(
+    Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII'),
+    { credit: 'Natural Earth · Flat terrain' }
+);
+{% endif %}
+
 var viewer = new Cesium.Viewer('cesiumContainer', {
     terrainProviderViewModels : [], //Disable terrain changing
     infoBox : false, //Disable InfoBox widget
     selectionIndicator : false, //Disable selection indicator
 	navigationInstructionsInitiallyVisible : false,
+{% if cesium_api_key != '' %}
 	terrain : terrain,
 	imageryProviderViewModels: imageryViewModels
+{% else %}
+    baseLayerPicker: false,
+    geocoder: false,
+    baseLayer: Cesium.ImageryLayer.fromProviderAsync(localMap)
+{% endif %}
 });
 var scene = viewer.scene;
 
@@ -326,7 +339,13 @@ function computeOrientationProperty(heading_rotation_deg) {
 }
 
 //Compute the entity position & orientation properties
-var positionProperty = computePositionProperty(0);
+// Keep flights below sea level visible above the flat reference surface.
+var altitudeOffset = 0;
+{% if cesium_api_key == '' %}
+var minimumAltitude = position_data.reduce((low, sample) => Math.min(low, sample[3]), takeoff_altitude);
+altitudeOffset = 2 - minimumAltitude;
+{% endif %}
+var positionProperty = computePositionProperty(altitudeOffset);
 var orientationProperty = computeOrientationProperty(model_heading_rotation_deg);
 
 // flight modes
@@ -400,6 +419,7 @@ var entity = viewer.entities.add({
     }
 });
 
+{% if cesium_api_key != '' %}
 // sample the ground height at takeoff position and the lowest altitude to get the offset (there can be
 // an offset of several meters)
 terrain.readyEvent.addEventListener(provider => {
@@ -423,7 +443,7 @@ terrain.readyEvent.addEventListener(provider => {
 		entity.position = positionProperty;
 	});
 });
-
+{% endif %}
 
 // Timeline: show the time the same way as in the plots: use the time since boot
 function pad(num, size) {
