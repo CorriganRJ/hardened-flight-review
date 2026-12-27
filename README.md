@@ -1,4 +1,32 @@
-> **Unofficial hardened fork** — [Multi-architecture image, testing and limitations](hardened/README.md). Original project documentation follows.
+# Flight Review · Hardened container evaluation
+
+I maintain this independent fork of [PX4 Flight Review](https://github.com/PX4/flight_review) to test whether a smaller runtime can still process and plot ULog flight logs. PX4 does not endorse this fork.
+
+[Run locally and review limitations](hardened/README.md) · [Download scans and SBOMs](https://github.com/CorriganRJ/hardened-flight-review/releases/tag/ba8f5ea-h2-rc1)
+
+> **For isolated testing with trusted sample logs.** The default upload selection is public. Keep the service on localhost. This build has no access gateway. Back up existing data before upgrading. Custom SQLite tables using FTS5 are unsupported.
+
+Grype referenced **74 distinct CVE IDs upstream and 10 in H2** on each platform. Eight appeared only in H2. Package selection and scanner coverage changed, so the difference alone cannot verify fixes.
+
+[Compare the images on ReleaseDNA](https://releasedna.com/hardening/)
+
+## What changed
+
+- The runtime uses Docker Hardened Images, hash-locked Python dependencies and a non-root user.
+- The local run instructions use a read-only root filesystem and drop Linux capabilities.
+- The evaluation uses SQLite 3.55.0 without FTS5. The custom package changes scanner coverage, so the release includes a separate SQLite advisory check.
+
+## What I would check before trying this build
+
+| Evaluation ba8f5ea-h2-rc1 | Evidence in the release |
+| --- | --- |
+| Linux AMD64 and ARM64 | Separate image digests, CycloneDX inventories and Grype reports |
+| Application behavior | Database upgrade and integrity, sample upload, browsing, stats, chart rendering and byte-identical download on native ARM64 and emulated AMD64 |
+| Scan coverage | Each image report has 34 matches referencing 10 distinct CVE IDs. Review the five high records in the separate SQLite search alongside the build options. |
+
+The December 26, 2026 reports describe this evaluation only. See the [paired upstream comparison](hardened/comparison.md) for the measurements and limitations. The original Compose files below build the upstream stack. Use the [fork instructions](hardened/README.md) for the hardened image.
+
+---
 
 # Flight Review
 
