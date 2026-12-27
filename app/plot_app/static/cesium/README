@@ -5,6 +5,9 @@ version: 1.123
 /Build:
  This directory contains the Cesium release from https://cesium.com/downloads/
  (deleted CesiumUnminified & Documentation)
+ The hardened fork clears the bundled Cesium ion demo token in Cesium.js,
+ index.js and index.cjs. Repeat this step when refreshing Cesium. Flight
+ Review uses local imagery unless a Cesium key is explicitly configured.
 /SampleData:
  from Apps/SampleData
 

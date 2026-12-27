@@ -22,6 +22,14 @@ class ReplayTest(unittest.TestCase):
         for remote in ("IonImageryProvider", "fromWorldTerrain", "terrain.readyEvent"):
             self.assertNotIn(remote, page)
 
+    def test_vendor_bundles_have_no_default_jwt(self):
+        for name in ("Cesium.js", "index.js", "index.cjs"):
+            with self.subTest(bundle=name):
+                self.assertNotRegex(
+                    (self.assets / name).read_bytes(),
+                    rb"eyJ[\w-]+\.[\w-]+\.[\w-]+",
+                )
+
     def test_configured(self):
         for bing in ("0", "1"):
             page = self.template.render(cesium_api_key="test", cesium_enable_bing_aerial=bing)
